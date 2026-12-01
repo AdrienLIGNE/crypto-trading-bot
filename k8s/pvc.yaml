@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: trading-bot-state
+  namespace: crypto-bot
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # Utilise la StorageClass par défaut de k3s (local-path).
+  # Décommente pour forcer un stockage précis (ex: longhorn, nfs-client) :
+  # storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi

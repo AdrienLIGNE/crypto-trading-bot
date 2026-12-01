@@ -1,0 +1,19 @@
+{
+  "updated_at": "2026-12-01T17:00:00Z",
+  "updated_by": "antigravity",
+  "trading_enabled": true,
+  "global_risk_multiplier": 1.0,
+  "session_notes": "Mode v4 asymétrique multi-époques (Long Donchian 80h + alignement complet 4h EMA20>50>200 + Trailing 5 ATR ; Short Relief-Bounce Fade + TP 2.0R).",
+  "symbols": {
+    "BTCUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 1.0, "min_price": null, "max_price": null, "notes": "Actif principal le plus liquide." },
+    "ETHUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 0.8, "min_price": null, "max_price": null, "notes": "Plus bruité récemment : risque légèrement réduit." },
+    "SOLUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 1.0, "min_price": null, "max_price": null, "notes": "Très bonne tendance en breakout." },
+    "BNBUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 1.0, "min_price": null, "max_price": null, "notes": "Haute liquidité Binance." },
+    "XRPUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 0.8, "min_price": null, "max_price": null, "notes": "Fortes impulsions directionnelles." },
+    "AVAXUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 0.8, "min_price": null, "max_price": null, "notes": "Altcoin L1 liquide." },
+    "LINKUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 0.8, "min_price": null, "max_price": null, "notes": "Oracle leader, bonne volatilité." },
+    "SUIUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 0.75, "min_price": null, "max_price": null, "notes": "Volatil : risque ajusté." },
+    "DOGEUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 0.75, "min_price": null, "max_price": null, "notes": "Forte liquidité, spikes fréquents." },
+    "ADAUSDT": { "enabled": true, "bias": "both", "risk_multiplier": 0.8, "min_price": null, "max_price": null, "notes": "Large cap liquide." }
+  }
+}

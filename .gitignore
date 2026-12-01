@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+k8s/secret.yaml
+data/*.csv
+logs/*.csv
+logs/*.json
+logs/*.md
+logs/*.log
+.idea

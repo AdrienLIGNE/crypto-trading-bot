@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: crypto-trading-bot
+  namespace: crypto-bot
+  annotations:
+    # Traefik est l'Ingress Controller intégré par défaut dans k3s
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    # Remplace par ton nom de domaine homelab (DNS local / Pi-hole / AdGuard / Tailscale)
+    - host: cryptobot.homelab.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: crypto-trading-bot
+                port:
+                  name: http
