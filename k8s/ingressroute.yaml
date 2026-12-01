@@ -1,0 +1,20 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: crypto-trading-bot
+  namespace: crypto-prod
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    - match: Host(`crypto.home.lab`) || Host(`crypto.adrienperso.com`)
+      kind: Rule
+      middlewares:
+        - name: redirect-to-https
+        - name: authelia-forward-auth
+      services:
+        - name: crypto-trading-bot
+          port: 80
+  tls:
+    certResolver: letsencrypt

@@ -65,41 +65,37 @@ pytest -v
 
 ## Déploiement Docker & k3s (Homelab)
 
-### 1. Construire l'image Docker
-```bash
-docker build -t crypto-trading-bot:latest .
-```
+Le déploiement sur le cluster K3s homelab utilise :
+- Image publiée sur GHCR : `ghcr.io/adrienligne/crypto-trading-bot` (via `.github/workflows/ci.yml` et `release.yml`).
+- Namespace dédié : `crypto-prod`.
+- Routage **Traefik IngressRoute** (`crypto.home.lab` et `crypto.adrienperso.com`) protégé par **Authelia ForwardAuth** et TLS Let's Encrypt.
+- Secrets synchronisés depuis **OpenBao** (`secret/data/crypto-trading-bot/production`) via **External Secrets Operator**.
 
-### 2. Importer l'image dans k3s (sans registry privé)
-Si tu construis directement sur un nœud k3s :
-```bash
-docker save crypto-trading-bot:latest | sudo k3s ctr images import -
-```
-*(Ou pousse-la sur ton registry privé et mets à jour `image:` dans `k8s/deployment.yaml`.)*
+Voir [k8s/README.md](k8s/README.md) pour la procédure complète et les prérequis homelab.
 
-### 3. Déployer le stack complet sur k3s
-Adapte éventuellement `host:` dans `k8s/ingress.yaml`, puis :
+### Déploiement manuel rapide
 ```bash
+export KUBECONFIG="/Users/adrien/WebstormProjects/homelab/kubeconfig"
 kubectl apply -k k8s/
-kubectl -n crypto-bot get pods,pvc,svc,ingress
+kubectl -n crypto-prod get pods,pvc,externalsecret,ingressroute
 ```
 
-### 4. Commandes utiles en production
+### Commandes utiles en production
 * **Voir les logs en direct** :
   ```bash
-  kubectl -n crypto-bot logs -f deploy/crypto-trading-bot
+  kubectl -n crypto-prod logs -f deploy/crypto-trading-bot
   ```
 * **Accès rapide au dashboard sans Ingress (port-forward)** :
   ```bash
-  kubectl -n crypto-bot port-forward svc/crypto-trading-bot 8080:80
+  kubectl -n crypto-prod port-forward svc/crypto-trading-bot 8080:80
   ```
 * **Mettre à jour `daily_setups.json` à chaud** (rechargé automatiquement toutes les 30s) :
   ```bash
-  kubectl -n crypto-bot cp config/daily_setups.json $(kubectl -n crypto-bot get pod -l app=crypto-trading-bot -o jsonpath='{.items[0].metadata.name}'):/app/state/config/daily_setups.json
+  kubectl -n crypto-prod cp config/daily_setups.json $(kubectl -n crypto-prod get pod -l app.kubernetes.io/name=crypto-trading-bot -o jsonpath='{.items[0].metadata.name}'):/app/state/config/daily_setups.json
   ```
 * **Récupérer le journal des trades pour un recap Antigravity** :
   ```bash
-  kubectl -n crypto-bot cp $(kubectl -n crypto-bot get pod -l app=crypto-trading-bot -o jsonpath='{.items[0].metadata.name}'):/app/state/logs/paper_trades.csv logs/paper_trades.csv
+  kubectl -n crypto-prod cp $(kubectl -n crypto-prod get pod -l app.kubernetes.io/name=crypto-trading-bot -o jsonpath='{.items[0].metadata.name}'):/app/state/logs/paper_trades.csv logs/paper_trades.csv
   ```
 
 ## Alertes Telegram (local & k3s)
@@ -110,9 +106,8 @@ kubectl -n crypto-bot get pods,pvc,svc,ingress
    ```bash
    trading-bot notify-test
    ```
-4. **Sur k3s** : copie `k8s/secret.example.yaml` en `k8s/secret.yaml`, remplis les deux lignes, puis :
+4. **Sur k3s** : renseigne `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` dans OpenBao sous `secret/data/crypto-trading-bot/production` (synchronisé automatiquement via `ExternalSecret`), puis :
    ```bash
-   kubectl apply -f k8s/secret.yaml
-   kubectl -n crypto-bot rollout restart deploy/crypto-trading-bot
+   kubectl -n crypto-prod rollout restart deploy/crypto-trading-bot
    ```
    Tu peux aussi cliquer sur **« Test Telegram »** directement dans le dashboard !

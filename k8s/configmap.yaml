@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crypto-trading-bot-config
+  namespace: crypto-prod
+data:
+  BOT_AUTOSTART: "true"
+  BOT_POLL_SECONDS: "30"
+  BOT_PORT: "8080"
+  BOT_STATE_DIR: "/app/state"
+  TZ: "Europe/Paris"
