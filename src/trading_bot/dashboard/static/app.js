@@ -558,15 +558,25 @@ function bindEvents() {
     await fetchCandles();
   });
 
-  document.getElementById("btn-toggle-runner").addEventListener("click", async () => {
-    const r = await fetch("/api/paper/toggle-runner", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ poll_seconds: 30 }),
-    });
-    const res = await r.json();
-    showToast(res.running ? "Bot paper trading démarré (poll 30s)." : "Bot paper trading arrêté.");
-    await fetchOverview();
+  document.getElementById("btn-toggle-runner").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const r = await fetch("/api/paper/toggle-runner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ poll_seconds: 30 }),
+      });
+      if (!r.ok) {
+        showToast("Erreur lors du changement d'état du bot.", 4000);
+        return;
+      }
+      const res = await r.json();
+      showToast(res.running ? "Bot paper trading démarré (poll 30s)." : "Bot paper trading arrêté.");
+      await fetchOverview();
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   document.getElementById("btn-test-telegram").addEventListener("click", async () => {

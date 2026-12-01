@@ -92,3 +92,52 @@ def test_dashboard_routes_and_toggle(tmp_path: Path, monkeypatch):
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     res_tg = client.post("/api/notifications/test")
     assert res_tg.status_code == 400
+
+
+def test_toggle_runner_start_and_stop(tmp_path: Path, monkeypatch):
+    cfg_path = tmp_path / "bot_config.json"
+    stp_path = tmp_path / "daily_setups.json"
+    data_dir = tmp_path / "data"
+    logs_dir = tmp_path / "logs"
+
+    cfg_path.write_text(json.dumps(BotConfig().model_dump()), encoding="utf-8")
+    stp_path.write_text(json.dumps(DailySetups().model_dump()), encoding="utf-8")
+
+    class _FakeNotifier:
+        def notify_startup(self, **kwargs):
+            return False, "disabled"
+
+    class _FakeEngine:
+        def __init__(self, **kwargs):
+            self.cash = 10000.0
+            self.notifier = _FakeNotifier()
+
+        def step_once(self):
+            return {"equity": 10000.0, "events": []}
+
+    monkeypatch.setattr(dashboard_module, "PaperTradingEngine", _FakeEngine)
+
+    api = dashboard_module.create_app(
+        config_path=cfg_path,
+        setups_path=stp_path,
+        data_dir=data_dir,
+        logs_dir=logs_dir,
+        autostart_bot=True,
+        poll_seconds=60,
+    )
+    client = TestClient(api)
+
+    # Started via autostart_bot=True -> stopping must immediately report running=False
+    res_stop = client.post("/api/paper/toggle-runner", json={"poll_seconds": 30})
+    assert res_stop.status_code == 200
+    assert res_stop.json()["running"] is False
+
+    # Starting again must report running=True
+    res_start = client.post("/api/paper/toggle-runner", json={"poll_seconds": 30})
+    assert res_start.status_code == 200
+    assert res_start.json()["running"] is True
+
+    # Clean up background thread
+    res_stop_again = client.post("/api/paper/toggle-runner", json={"poll_seconds": 30})
+    assert res_stop_again.status_code == 200
+    assert res_stop_again.json()["running"] is False

@@ -64,15 +64,29 @@ class _BackgroundPaperRunner:
 
     @property
     def running(self) -> bool:
-        return self._thread is not None and self._thread.is_alive()
+        return (
+            self._thread is not None
+            and self._thread.is_alive()
+            and not self._stop_event.is_set()
+        )
 
     def start(self, poll_seconds: int = 30) -> bool:
         with self._lock:
             if self.running:
                 return True
+            old_thread = self._thread
+            if old_thread is not None and old_thread.is_alive():
+                self._stop_event.set()
+                old_thread.join(timeout=5.0)
             self.poll_seconds = poll_seconds
-            self._stop_event.clear()
-            self._thread = threading.Thread(target=self._loop, name="paper-runner", daemon=True)
+            stop_event = threading.Event()
+            self._stop_event = stop_event
+            self._thread = threading.Thread(
+                target=self._loop,
+                args=(stop_event,),
+                name="paper-runner",
+                daemon=True,
+            )
             self._thread.start()
             return True
 
@@ -81,9 +95,37 @@ class _BackgroundPaperRunner:
             if not self.running:
                 return False
             self._stop_event.set()
-            return True
+            thread = self._thread
+        if thread is not None:
+            thread.join(timeout=2.0)
+        return True
 
-    def _loop(self) -> None:
+    def toggle(self, poll_seconds: int = 30) -> dict:
+        thread_to_join: Optional[threading.Thread] = None
+        with self._lock:
+            if self.running:
+                self._stop_event.set()
+                thread_to_join = self._thread
+            else:
+                old_thread = self._thread
+                if old_thread is not None and old_thread.is_alive():
+                    self._stop_event.set()
+                    old_thread.join(timeout=5.0)
+                self.poll_seconds = poll_seconds
+                stop_event = threading.Event()
+                self._stop_event = stop_event
+                self._thread = threading.Thread(
+                    target=self._loop,
+                    args=(stop_event,),
+                    name="paper-runner",
+                    daemon=True,
+                )
+                self._thread.start()
+        if thread_to_join is not None:
+            thread_to_join.join(timeout=2.0)
+        return self.info()
+
+    def _loop(self, stop_event: threading.Event) -> None:
         try:
             bot_cfg = BotConfig.from_file(self.config_path)
             init_engine = PaperTradingEngine(
@@ -100,7 +142,7 @@ class _BackgroundPaperRunner:
         except Exception:
             pass
 
-        while not self._stop_event.is_set():
+        while not stop_event.is_set():
             try:
                 bot_cfg = BotConfig.from_file(self.config_path)
                 engine = PaperTradingEngine(
@@ -113,7 +155,7 @@ class _BackgroundPaperRunner:
             except Exception as exc:
                 self.last_error = str(exc)
                 logger.exception("Erreur dans le runner paper trading: %s", exc)
-            self._stop_event.wait(self.poll_seconds)
+            stop_event.wait(self.poll_seconds)
 
     def info(self) -> dict:
         return {
@@ -458,11 +500,7 @@ def create_app(
 
     @app.post("/api/paper/toggle-runner")
     def toggle_runner(req: RunnerToggleRequest):
-        if runner.running:
-            runner.stop()
-        else:
-            runner.start(poll_seconds=req.poll_seconds)
-        return runner.info()
+        return runner.toggle(poll_seconds=req.poll_seconds)
 
     @app.post("/api/setups/toggle-trading")
     def toggle_trading():
