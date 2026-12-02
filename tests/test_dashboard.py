@@ -53,6 +53,11 @@ def test_dashboard_routes_and_toggle(tmp_path: Path, monkeypatch):
         "fetch_recent_closed_klines",
         lambda symbol, timeframe, limit: _fake_htf_df(80),
     )
+    monkeypatch.setattr(
+        dashboard_module,
+        "fetch_live_klines",
+        lambda symbol, timeframe, limit: _fake_htf_df(260),
+    )
 
     api = dashboard_module.create_app(
         config_path=cfg_path,
@@ -82,6 +87,14 @@ def test_dashboard_routes_and_toggle(tmp_path: Path, monkeypatch):
     res_bt = client.get("/api/backtests")
     assert res_bt.status_code == 200
     assert res_bt.json()["history"] == []
+
+    res_candles = client.get("/api/candles/BTCUSDT?timeframe=1h")
+    assert res_candles.status_code == 200
+    c_payload = res_candles.json()
+    assert c_payload["latest_stats"]["rsi"] is not None
+    assert c_payload["latest_stats"]["volume_ratio"] is not None
+    assert c_payload["signal_radar"]["long_total"] == 6
+    assert c_payload["signal_radar"]["short_total"] == 4
 
     res_toggle = client.post("/api/setups/toggle-trading")
     assert res_toggle.status_code == 200

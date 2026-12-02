@@ -316,6 +316,73 @@ body {
 .dot-ema20 { background: var(--amber); }
 .dot-ema50 { background: var(--blue); }
 .dot-ema200 { background: var(--purple); }
+.dot-don { background: #06b6d4; }
+
+.ind-pill-ok {
+  color: var(--green);
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.signal-radar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.radar-col {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.radar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.radar-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.radar-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.77rem;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(11, 15, 23, 0.45);
+  color: var(--muted);
+}
+
+.radar-item.ok-long {
+  color: var(--text);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.radar-item.ok-short {
+  color: var(--text);
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.radar-item-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
 
 .chart-box {
   width: 100%;

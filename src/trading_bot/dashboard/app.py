@@ -422,13 +422,113 @@ def create_app(
             if not row.isna()["ema_trend"]:
                 ema_trend.append({"time": ts_sec, "value": round(float(row["ema_trend"]), 6)})
 
-        last = enriched.iloc[-1]
+        now_utc = datetime.now(timezone.utc)
+        closed_mask = enriched["close_time"] <= now_utc
+        closed_indices = enriched.index[closed_mask].tolist()
+        closed_idx = closed_indices[-1] if closed_indices else max(0, len(enriched) - 2)
+        prev_idx = max(0, closed_idx - 1)
+
+        live_row = enriched.iloc[-1]
+        closed_row = enriched.iloc[closed_idx]
+        prev_row = enriched.iloc[prev_idx]
+
+        def _val(row, col: str, digits: int = 2) -> Optional[float]:
+            if col not in row.index or row.isna()[col]:
+                return None
+            return round(float(row[col]), digits)
+
+        don_hi = _val(closed_row, "donchian_high", 6)
+        closed_close = float(closed_row["close"])
+        closed_open = float(closed_row["open"])
+        live_close = float(live_row["close"])
+        don_dist_pct = round(((don_hi - closed_close) / closed_close) * 100.0, 2) if don_hi else None
+        live_don_dist_pct = round(((don_hi - live_close) / live_close) * 100.0, 2) if don_hi else None
+
+        htf_map = _get_htf_status_cached(bot_cfg)
+        htf_info = htf_map.get(sym)
+        scfg = bot_cfg.strategy
+
+        closed_rsi = _val(closed_row, "rsi", 1)
+        prev_rsi = _val(prev_row, "rsi", 1)
+        closed_adx = _val(closed_row, "adx", 1)
+        closed_vol_ratio = _val(closed_row, "volume_ratio", 2)
+        closed_ema_fast = _val(closed_row, "ema_fast", 6)
+        closed_ema_slow = _val(closed_row, "ema_slow", 6)
+        closed_ema_trend = _val(closed_row, "ema_trend", 6)
+
+        long_checks = [
+            {
+                "label": f"4h BULL + ADX ≥ {scfg.htf_adx_min:.0f}",
+                "value": f"{htf_info['regime']} (ADX {htf_info['adx']})" if htf_info else "—",
+                "passed": bool(htf_info and htf_info.get("long_ready")),
+            },
+            {
+                "label": "Tendance 1h (>EMA200 & EMA20>50)",
+                "value": "Alignée" if (closed_ema_trend and closed_ema_fast and closed_ema_slow and closed_close > closed_ema_trend and closed_ema_fast > closed_ema_slow) else "Non alignée",
+                "passed": bool(closed_ema_trend and closed_ema_fast and closed_ema_slow and closed_close > closed_ema_trend and closed_ema_fast > closed_ema_slow),
+            },
+            {
+                "label": f"ADX {timeframe} ≥ {scfg.adx_min:.0f}",
+                "value": f"{closed_adx}" if closed_adx is not None else "—",
+                "passed": bool(closed_adx is not None and closed_adx >= scfg.adx_min),
+            },
+            {
+                "label": f"Volume ≥ {scfg.volume_min_ratio:.1f}×",
+                "value": f"{closed_vol_ratio:.2f}×" if closed_vol_ratio is not None else "—",
+                "passed": bool(closed_vol_ratio is not None and closed_vol_ratio >= scfg.volume_min_ratio),
+            },
+            {
+                "label": f"Cassure Donchian {scfg.donchian_period}h",
+                "value": f"{don_hi} ({don_dist_pct:+.2f}%)" if (don_hi and don_dist_pct is not None) else "—",
+                "passed": bool(don_hi is not None and closed_close > don_hi),
+            },
+            {
+                "label": "Bougie verte",
+                "value": "Verte" if closed_close > closed_open else "Rouge",
+                "passed": closed_close > closed_open,
+            },
+        ]
+
+        short_checks = [
+            {
+                "label": f"4h BEAR + ADX ≥ {scfg.short_htf_adx_min:.0f}",
+                "value": f"{htf_info['regime']} (ADX {htf_info['adx']})" if htf_info else "—",
+                "passed": bool(htf_info and htf_info.get("short_ready")),
+            },
+            {
+                "label": "Prix < EMA 200 (1h)",
+                "value": "Sous EMA200" if (closed_ema_trend and closed_close < closed_ema_trend) else "Au-dessus",
+                "passed": bool(closed_ema_trend and closed_close < closed_ema_trend),
+            },
+            {
+                "label": f"Rebond RSI(n-1) ≥ {scfg.short_relief_rsi_min:.0f}",
+                "value": f"{prev_rsi}" if prev_rsi is not None else "—",
+                "passed": bool(prev_rsi is not None and prev_rsi >= scfg.short_relief_rsi_min),
+            },
+            {
+                "label": "Retournement (RSI↓ + rouge)",
+                "value": f"{prev_rsi}→{closed_rsi}" if (prev_rsi is not None and closed_rsi is not None) else "—",
+                "passed": bool(prev_rsi is not None and closed_rsi is not None and closed_rsi < prev_rsi and closed_close < closed_open),
+            },
+        ]
+
         latest_stats = {
-            "close": round(float(last["close"]), 6),
-            "rsi": round(float(last["rsi"]), 2) if not last.isna()["rsi"] else None,
-            "adx": round(float(last["adx"]), 2) if not last.isna()["adx"] else None,
-            "atr": round(float(last["atr"]), 6) if not last.isna()["atr"] else None,
-            "volume_ratio": round(float(last["volume_ratio"]), 2) if not last.isna()["volume_ratio"] else None,
+            "close": round(live_close, 6),
+            "closed_close": round(closed_close, 6),
+            "closed_time": closed_row["timestamp"].isoformat(),
+            "rsi": closed_rsi,
+            "prev_rsi": prev_rsi,
+            "live_rsi": _val(live_row, "rsi", 1),
+            "adx": closed_adx,
+            "atr": _val(closed_row, "atr", 6),
+            "volume": round(float(closed_row["volume"]), 2),
+            "volume_sma": _val(closed_row, "volume_sma", 2),
+            "volume_ratio": closed_vol_ratio,
+            "live_volume_ratio": _val(live_row, "volume_ratio", 2),
+            "donchian_high": don_hi,
+            "donchian_period": scfg.donchian_period,
+            "donchian_dist_pct": don_dist_pct,
+            "live_donchian_dist_pct": live_don_dist_pct,
         }
 
         return {
@@ -439,6 +539,17 @@ def create_app(
             "ema_slow": ema_slow,
             "ema_trend": ema_trend,
             "latest_stats": latest_stats,
+            "signal_radar": {
+                "strategy_mode": scfg.mode,
+                "allow_short": bot_cfg.allow_short,
+                "closed_time": closed_row["timestamp"].isoformat(),
+                "long_score": sum(1 for c in long_checks if c["passed"]),
+                "long_total": len(long_checks),
+                "long_checks": long_checks,
+                "short_score": sum(1 for c in short_checks if c["passed"]),
+                "short_total": len(short_checks),
+                "short_checks": short_checks,
+            },
         }
 
     @app.get("/api/backtests")

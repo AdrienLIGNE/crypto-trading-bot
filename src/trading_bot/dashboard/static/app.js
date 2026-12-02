@@ -356,15 +356,20 @@ async function fetchCandles() {
     const s = data.latest_stats;
     const htf = state.overview && state.overview.htf_status ? state.overview.htf_status[state.selectedSymbol] : null;
     document.getElementById("chart-live-price").textContent = `${fmtPrice(s.close)} $`;
+    const volOk = s.volume_ratio !== null && s.volume_ratio >= 1.0;
+    const rsiTip = `Dernière bougie clôturée (${fmtShortDate(s.closed_time)} UTC) : RSI préc. ${s.prev_rsi ?? "—"} → RSI ${s.rsi ?? "—"} | En cours : ${s.live_rsi ?? "—"}`;
+    const volTip = `Volume dernière bougie clôturée : ${s.volume_ratio ?? "—"}× la moyenne 20h | Bougie en cours : ${s.live_volume_ratio ?? "—"}×`;
     document.getElementById("chart-indicators").innerHTML = `
       ${htfRegimeBadge(htf)}
       <span class="ind-pill">ADX ${htf ? htf.timeframe : "4h"}: ${htf ? htf.adx.toFixed(1) : "—"}</span>
-      <span class="ind-pill">RSI ${s.rsi ?? "—"}</span>
+      <span class="ind-pill" title="${rsiTip}">RSI(clôt.) ${s.prev_rsi ?? "—"}→<strong>${s.rsi ?? "—"}</strong></span>
+      <span class="ind-pill ${volOk ? "ind-pill-ok" : ""}" title="${volTip}">Vol(clôt.) <strong>${s.volume_ratio ?? "—"}×</strong></span>
       <span class="ind-pill">ADX ${state.selectedTf}: ${s.adx ?? "—"}</span>
-      <span class="ind-pill">ATR ${s.atr ? fmtPrice(s.atr) : "—"}</span>
-      <span class="ind-pill">Vol ${s.volume_ratio ?? "—"}x</span>
+      <span class="ind-pill">Don${s.donchian_period || 80}h: ${s.donchian_dist_pct !== null && s.donchian_dist_pct !== undefined ? fmtPct(s.donchian_dist_pct) : "—"}</span>
     `;
   }
+
+  renderSignalRadar(data.signal_radar);
 
   if (!state.candleSeries) return;
   state.candleSeries.setData(data.candles);
@@ -372,9 +377,20 @@ async function fetchCandles() {
   state.emaSlowSeries.setData(data.ema_slow);
   state.emaTrendSeries.setData(data.ema_trend);
 
-  // Clear old SL/TP lines and draw active position lines if any
+  // Clear old price lines and draw Donchian 80h breakout line + active position lines
   state.priceLines.forEach((line) => state.candleSeries.removePriceLine(line));
   state.priceLines = [];
+  if (data.latest_stats && data.latest_stats.donchian_high) {
+    state.priceLines.push(
+      state.candleSeries.createPriceLine({
+        price: data.latest_stats.donchian_high,
+        color: "#06b6d4",
+        lineWidth: 1,
+        lineStyle: 2,
+        title: `Donchian ${data.latest_stats.donchian_period || 80}h`,
+      })
+    );
+  }
   const positions = (state.overview && state.overview.account.positions) || [];
   const activePos = positions.find((p) => p.symbol === state.selectedSymbol);
   if (activePos) {
@@ -388,6 +404,42 @@ async function fetchCandles() {
       );
     }
   }
+}
+
+function renderSignalRadar(radar) {
+  const box = document.getElementById("signal-radar");
+  if (!box || !radar) return;
+  const longReady = radar.long_score === radar.long_total;
+  const shortReady = radar.allow_short && radar.short_score === radar.short_total;
+
+  const renderList = (checks, okClass) =>
+    checks
+      .map(
+        (c) => `
+        <div class="radar-item ${c.passed ? okClass : ""}">
+          <span>${c.passed ? "✓" : "•"} ${c.label}</span>
+          <span class="radar-item-val">${c.value}</span>
+        </div>
+      `
+      )
+      .join("");
+
+  box.innerHTML = `
+    <div class="radar-col">
+      <div class="radar-head">
+        <span>Feu vert LONG (clôture ${fmtShortDate(radar.closed_time)} UTC)</span>
+        <span class="badge ${longReady ? "badge-ok" : "badge-muted"}">${radar.long_score} / ${radar.long_total}${longReady ? " PRÊT" : ""}</span>
+      </div>
+      <div class="radar-checks">${renderList(radar.long_checks, "ok-long")}</div>
+    </div>
+    <div class="radar-col">
+      <div class="radar-head">
+        <span>Feu vert SHORT ${radar.allow_short ? "" : "(désactivé)"}</span>
+        <span class="badge ${shortReady ? "badge-danger" : "badge-muted"}">${radar.short_score} / ${radar.short_total}${shortReady ? " PRÊT" : ""}</span>
+      </div>
+      <div class="radar-checks">${renderList(radar.short_checks, "ok-short")}</div>
+    </div>
+  `;
 }
 
 async function fetchBacktests() {
