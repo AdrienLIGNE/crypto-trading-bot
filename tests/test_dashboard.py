@@ -96,6 +96,13 @@ def test_dashboard_routes_and_toggle(tmp_path: Path, monkeypatch):
     assert c_payload["signal_radar"]["long_total"] == 6
     assert c_payload["signal_radar"]["short_total"] == 4
 
+    res_spark = client.get("/api/sparklines?timeframe=1h&points=24")
+    assert res_spark.status_code == 200
+    s_payload = res_spark.json()
+    assert s_payload["timeframe"] == "1h"
+    assert "BTCUSDT" in s_payload["series"]
+    assert len(s_payload["series"]["BTCUSDT"]) > 0
+
     res_toggle = client.post("/api/setups/toggle-trading")
     assert res_toggle.status_code == 200
     assert res_toggle.json()["trading_enabled"] is False

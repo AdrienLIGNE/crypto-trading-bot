@@ -2,312 +2,360 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Trading Bot — Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1648" />
+  <title>CryptoBot — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-left">
+  <div class="page-bg" aria-hidden="true"></div>
+  <div id="top-progress" class="top-progress" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- ==================== TOP BAR ==================== -->
+    <header class="topbar">
       <div class="logo">
-        <span class="logo-dot"></span>
+        <span class="logo-ring"></span>
         <span>CryptoBot</span>
       </div>
-      <span id="mode-badge" class="badge badge-paper">PAPER TRADING</span>
-      <span id="trading-state-badge" class="badge badge-ok">TRADING ACTIF</span>
-      <span id="runner-badge" class="badge badge-muted">BOT EN PAUSE</span>
-      <span id="telegram-badge" class="badge badge-muted">TG OFF</span>
-    </div>
-    <div class="topbar-right">
-      <button id="btn-toggle-runner" class="btn btn-primary">Démarrer le bot</button>
-      <button id="btn-step-once" class="btn btn-secondary">Vérifier 1 cycle</button>
-      <button id="btn-test-telegram" class="btn btn-secondary">Test Telegram</button>
-      <button id="btn-toggle-trading" class="btn btn-warning">Pause trading</button>
-      <span id="last-sync" class="sync-label">Synchro…</span>
-    </div>
-  </header>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="live">Trading en direct</button>
-    <button class="tab" data-tab="backtests">Derniers Backtests</button>
-  </nav>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="live" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M3 17h2v4H3v-4Zm4-6h2v10H7V11Zm4 3h2v7h-2v-7Zm4-8h2v15h-2V6Zm4 4h2v11h-2V10Z"/></svg>
+          <span>Trading en direct</span>
+        </button>
+        <button class="tab" data-tab="backtests" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3Zm-1 4v6l5 3 .9-1.5-3.9-2.3V7h-2Z"/></svg>
+          <span>Backtests</span>
+        </button>
+      </nav>
 
-  <main class="container">
-    <!-- ==================== TAB 1 : TRADING EN DIRECT ==================== -->
-    <section id="tab-live" class="tab-panel active">
-      <!-- Live Crypto Ticker Cards -->
-      <div id="ticker-grid" class="ticker-grid"></div>
+      <div class="topbar-right">
+        <span id="runner-chip" class="chip"><i class="chip-dot"></i><span class="chip-label"><span class="skel" style="width:70px"></span></span></span>
+        <span id="mode-badge" class="chip chip-paper"><span class="skel" style="width:46px"></span></span>
+        <span id="last-sync" class="chip chip-sync" title="Dernière synchronisation"><i class="sync-dot loading"></i><span class="chip-label">Synchro…</span></span>
+      </div>
+    </header>
 
-      <!-- Main Grid: Live Chart + Portfolio & Setups -->
-      <div class="main-grid">
-        <div class="card chart-card">
-          <div class="card-header">
-            <div class="chart-title-group">
-              <h2 id="chart-symbol-title">BTCUSDT</h2>
-              <span id="chart-live-price" class="chart-price">—</span>
-              <div id="chart-indicators" class="indicator-pills"></div>
+    <main class="container">
+      <!-- ==================== TAB 1 : TRADING EN DIRECT ==================== -->
+      <section id="tab-live" class="tab-panel active">
+        <div class="live-grid">
+          <!-- Chart -->
+          <article id="chart-card" class="card chart-card is-loading">
+            <div class="chart-head">
+              <div class="chart-id">
+                <div class="pair">
+                  <span id="chart-coin-icon" class="coin coin-lg"><span class="skel skel-circle"></span></span>
+                  <h2 id="chart-symbol-title"><span class="skel" style="width:110px"></span></h2>
+                  <span id="chart-tf-tag" class="tf-tag">—</span>
+                </div>
+                <div class="price-row">
+                  <span id="chart-live-price" class="chart-price"><span class="skel skel-xl" style="width:220px"></span></span>
+                  <span id="chart-change" class="change-badge"></span>
+                </div>
+              </div>
+              <div class="chart-tools">
+                <div class="seg tf-selector" id="tf-selector">
+                  <button class="tf-btn" data-tf="5m">5m</button>
+                  <button class="tf-btn" data-tf="15m">15m</button>
+                  <button class="tf-btn" data-tf="1h">1h</button>
+                  <button class="tf-btn" data-tf="4h">4h</button>
+                </div>
+                <div class="chart-legend">
+                  <span><i class="dot dot-ema20"></i>EMA 20</span>
+                  <span><i class="dot dot-ema50"></i>EMA 50</span>
+                  <span><i class="dot dot-ema200"></i>EMA 200</span>
+                  <span><i class="dot dot-don"></i>Donchian</span>
+                </div>
+              </div>
             </div>
-            <div class="tf-selector" id="tf-selector">
-              <button class="tf-btn" data-tf="5m">5m</button>
-              <button class="tf-btn active" data-tf="15m">15m</button>
-              <button class="tf-btn" data-tf="1h">1h</button>
-              <button class="tf-btn" data-tf="4h">4h</button>
+            <div id="chart-indicators" class="indicator-pills"></div>
+            <div class="chart-wrap">
+              <div id="live-chart" class="chart-box"></div>
+              <div class="chart-loader" aria-live="polite">
+                <div class="candle-skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <span id="chart-loader-label" class="loader-label">Chargement du graphique…</span>
+              </div>
             </div>
-          </div>
-          <div class="chart-legend">
-            <span><i class="dot dot-ema20"></i>EMA 20</span>
-            <span><i class="dot dot-ema50"></i>EMA 50</span>
-            <span><i class="dot dot-ema200"></i>EMA 200</span>
-            <span><i class="dot dot-don"></i>Cassure Donchian 80h</span>
-          </div>
-          <div id="live-chart" class="chart-box"></div>
-          <div id="signal-radar" class="signal-radar"></div>
-        </div>
+          </article>
 
-        <div class="side-column">
-          <div class="card">
+          <!-- Tickers -->
+          <div class="ticker-wrap">
+            <div id="ticker-grid" class="ticker-strip"></div>
+          </div>
+
+          <!-- Portfolio / control panel -->
+          <aside class="card side-panel">
+            <div class="side-head">
+              <h3>Portefeuille <span id="portfolio-mode-label" class="mode-pill">Paper</span></h3>
+              <span id="portfolio-return" class="change-badge"><span class="skel" style="width:48px"></span></span>
+            </div>
+
+            <div class="sub-card sub-card-hero">
+              <div class="sub-top"><span>Capital total</span><span class="sub-unit">USDT</span></div>
+              <strong id="kpi-equity" class="sub-value"><span class="skel skel-lg" style="width:70%"></span></strong>
+              <div class="mini-chips">
+                <span class="mini-chip">Cash <b id="kpi-cash"><span class="skel" style="width:60px"></span></b></span>
+                <span class="mini-chip">Initial <b id="kv-initial"><span class="skel" style="width:50px"></span></b></span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <div class="sub-top"><span>Trades du jour</span><span id="trades-limit-badge" class="tag">Limite —</span></div>
+              <strong id="kpi-daily-trades" class="sub-value"><span class="skel skel-lg" style="width:40%"></span></strong>
+              <div class="meter"><div id="trades-meter" class="meter-fill" style="width:0%"></div><span id="trades-meter-knob" class="meter-knob" style="left:0%"></span></div>
+              <div id="trades-meter-scale" class="meter-scale"><span>0</span><span>—</span></div>
+            </div>
+
+            <div class="sub-grid">
+              <div class="sub-card">
+                <div class="sub-top"><span>PnL latent</span></div>
+                <strong id="kpi-unrealized" class="sub-value sub-value-sm"><span class="skel skel-lg"></span></strong>
+                <span id="kv-open-sub" class="sub-foot">—</span>
+              </div>
+              <div class="sub-card">
+                <div class="sub-top"><span>PnL jour</span></div>
+                <strong id="kpi-daily-pnl" class="sub-value sub-value-sm"><span class="skel skel-lg"></span></strong>
+                <span class="sub-foot">WR <b id="kpi-live-wr">—</b></span>
+              </div>
+            </div>
+
+            <button id="btn-toggle-runner" class="btn-cta" disabled>
+              <span class="btn-spinner"></span><span class="btn-label">Démarrer le bot</span>
+            </button>
+            <div class="action-row">
+              <button id="btn-step-once" class="btn-ghost"><span class="btn-spinner"></span><span class="btn-label">Vérifier 1 cycle</span></button>
+              <button id="btn-toggle-trading" class="btn-ghost"><span class="btn-spinner"></span><span class="btn-label">Pause trading</span></button>
+              <button id="btn-test-telegram" class="btn-ghost"><span class="btn-spinner"></span><span class="btn-label">Test Telegram</span></button>
+            </div>
+
+            <dl class="kv-list">
+              <div><dt>Trading</dt><dd id="trading-state-badge"><span class="skel" style="width:70px"></span></dd></div>
+              <div><dt>Bot paper</dt><dd id="runner-badge"><span class="skel" style="width:80px"></span></dd></div>
+              <div><dt>Telegram</dt><dd id="telegram-badge"><span class="skel" style="width:50px"></span></dd></div>
+              <div><dt>PnL réalisé total</dt><dd id="kv-realized-total"><span class="skel" style="width:70px"></span></dd></div>
+              <div><dt>Trades clôturés</dt><dd id="kv-closed"><span class="skel" style="width:30px"></span></dd></div>
+              <div><dt>État mis à jour</dt><dd id="kv-state-updated"><span class="skel" style="width:90px"></span></dd></div>
+            </dl>
+          </aside>
+
+          <!-- Signal radar -->
+          <article id="radar-card" class="card radar-card">
             <div class="card-header">
-              <h3>Portefeuille (<span id="portfolio-mode-label">Paper</span>)</h3>
-              <span id="portfolio-return" class="badge badge-muted">0.00%</span>
+              <h3>Radar de signaux</h3>
+              <span id="radar-meta" class="muted-small">—</span>
             </div>
-            <div class="kpi-grid">
-              <div class="kpi">
-                <span class="kpi-label">Capital total (Equity)</span>
-                <strong id="kpi-equity" class="kpi-value">—</strong>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">Cash disponible</span>
-                <strong id="kpi-cash" class="kpi-value">—</strong>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">PnL latent</span>
-                <strong id="kpi-unrealized" class="kpi-value">—</strong>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">PnL réalisé (jour)</span>
-                <strong id="kpi-daily-pnl" class="kpi-value">—</strong>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">Trades du jour</span>
-                <strong id="kpi-daily-trades" class="kpi-value">0</strong>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">Win Rate (direct)</span>
-                <strong id="kpi-live-wr" class="kpi-value">—</strong>
-              </div>
-            </div>
-          </div>
+            <div id="signal-radar" class="signal-radar"></div>
+          </article>
 
-          <div class="card">
+          <!-- Daily setups -->
+          <article class="card setups-card">
             <div class="card-header">
-              <h3>Setups du jour (Antigravity)</h3>
-              <span id="setups-updated-by" class="muted-small">—</span>
+              <h3>Setups du jour</h3>
+              <span id="setups-updated-by" class="muted-small"><span class="skel" style="width:90px"></span></span>
             </div>
-            <p id="setups-notes" class="notes-box">—</p>
+            <p id="setups-notes" class="notes-box"><span class="skel" style="width:90%"></span><span class="skel" style="width:60%"></span></p>
             <div id="setups-symbols-list" class="setups-list"></div>
+          </article>
+        </div>
+
+        <!-- Open Positions -->
+        <article class="card">
+          <div class="card-header">
+            <h3>Positions ouvertes</h3>
+            <span id="open-positions-count" class="count-pill">0</span>
           </div>
-        </div>
-      </div>
-
-      <!-- Open Positions -->
-      <div class="card">
-        <div class="card-header">
-          <h3>Positions ouvertes</h3>
-          <span id="open-positions-count" class="badge badge-muted">0</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Paire</th>
-                <th>Sens</th>
-                <th>Entrée</th>
-                <th>Prix actuel</th>
-                <th>Quantité</th>
-                <th>Stop-Loss</th>
-                <th>Take-Profit</th>
-                <th>PnL latent</th>
-                <th>Raison</th>
-              </tr>
-            </thead>
-            <tbody id="open-positions-body">
-              <tr><td colspan="9" class="empty-cell">Aucune position ouverte pour le moment.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Recent Live/Paper Trades -->
-      <div class="card">
-        <div class="card-header">
-          <h3>Historique des trades (Direct)</h3>
-          <span id="live-trades-count" class="badge badge-muted">0</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Entrée</th>
-                <th>Sortie</th>
-                <th>Paire</th>
-                <th>Sens</th>
-                <th>Prix entrée</th>
-                <th>Prix sortie</th>
-                <th>PnL Net</th>
-                <th>R</th>
-                <th>Sortie</th>
-              </tr>
-            </thead>
-            <tbody id="live-trades-body">
-              <tr><td colspan="9" class="empty-cell">Aucun trade clôturé en direct pour l'instant.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2 : DERNIERS BACKTESTS ==================== -->
-    <section id="tab-backtests" class="tab-panel">
-      <!-- Run new backtest bar -->
-      <div class="card">
-        <div class="card-header">
-          <h3>Lancer un nouveau backtest</h3>
-          <span id="bt-meta" class="muted-small">Aucun backtest chargé</span>
-        </div>
-        <form id="bt-form" class="bt-form">
-          <label>
-            Période (jours)
-            <input type="number" id="bt-days" value="180" min="3" max="365" />
-          </label>
-          <label>
-            Timeframe
-            <select id="bt-tf">
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
-              <option value="1h" selected>1h</option>
-              <option value="4h">4h</option>
-            </select>
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="bt-allow-short" checked />
-            Autoriser Shorts (Futures)
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="bt-ignore-setups" />
-            Ignorer daily_setups.json
-          </label>
-          <button type="submit" id="btn-run-bt" class="btn btn-primary">Lancer le backtest</button>
-        </form>
-      </div>
-
-      <!-- Summary Table -->
-      <div class="card">
-        <div class="card-header">
-          <h3>Synthèse du dernier backtest</h3>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Paire</th>
-                <th>TF</th>
-                <th>Trades</th>
-                <th>Win Rate</th>
-                <th>Rendement</th>
-                <th>PnL Net</th>
-                <th>Max DD</th>
-                <th>Profit Factor</th>
-                <th>Expectancy (R)</th>
-                <th>Frais</th>
-                <th>Sharpe</th>
-              </tr>
-            </thead>
-            <tbody id="bt-summary-body">
-              <tr><td colspan="11" class="empty-cell">Aucun backtest disponible.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Equity Curve Chart -->
-      <div class="card">
-        <div class="card-header">
-          <h3>Courbe d'équité (Évolution du capital)</h3>
-          <div id="equity-symbol-tabs" class="tf-selector"></div>
-        </div>
-        <div id="equity-chart" class="chart-box chart-box-sm"></div>
-      </div>
-
-      <!-- Recent Backtest Runs History -->
-      <div class="card">
-        <div class="card-header">
-          <h3>Historique des derniers lancements</h3>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date (UTC)</th>
-                <th>Période</th>
-                <th>TF</th>
-                <th>Paires</th>
-                <th>Total Trades</th>
-                <th>Rendement moyen</th>
-                <th>PnL Net cumulé</th>
-              </tr>
-            </thead>
-            <tbody id="bt-history-body">
-              <tr><td colspan="7" class="empty-cell">Aucun historique pour le moment.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Backtest Trades Journal -->
-      <div class="card">
-        <div class="card-header">
-          <h3>Journal des trades du dernier backtest</h3>
-          <div class="filter-bar">
-            <select id="bt-filter-symbol">
-              <option value="ALL">Toutes les paires</option>
-            </select>
-            <select id="bt-filter-reason">
-              <option value="ALL">Toutes les sorties</option>
-              <option value="TRAILING_STOP">TRAILING_STOP</option>
-              <option value="TAKE_PROFIT">TAKE_PROFIT</option>
-              <option value="STOP_LOSS">STOP_LOSS</option>
-              <option value="BREAKEVEN_STOP">BREAKEVEN_STOP</option>
-              <option value="END_OF_DATA">END_OF_DATA</option>
-            </select>
+          <div class="table-wrap responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Paire</th>
+                  <th>Sens</th>
+                  <th>Entrée</th>
+                  <th>Prix actuel</th>
+                  <th>Quantité</th>
+                  <th>Stop-Loss</th>
+                  <th>Take-Profit</th>
+                  <th>PnL latent</th>
+                  <th>Raison</th>
+                </tr>
+              </thead>
+              <tbody id="open-positions-body"></tbody>
+            </table>
           </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Entrée</th>
-                <th>Sortie</th>
-                <th>Paire</th>
-                <th>Sens</th>
-                <th>Prix entrée</th>
-                <th>Prix sortie</th>
-                <th>Frais</th>
-                <th>PnL Net</th>
-                <th>R</th>
-                <th>Sortie</th>
-              </tr>
-            </thead>
-            <tbody id="bt-trades-body">
-              <tr><td colspan="10" class="empty-cell">Aucun trade.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
+        </article>
 
-  <div id="toast" class="toast hidden"></div>
+        <!-- Recent Live/Paper Trades -->
+        <article class="card">
+          <div class="card-header">
+            <h3>Historique des trades</h3>
+            <span id="live-trades-count" class="count-pill">0</span>
+          </div>
+          <div class="table-wrap responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Entrée</th>
+                  <th>Sortie</th>
+                  <th>Paire</th>
+                  <th>Sens</th>
+                  <th>Prix entrée</th>
+                  <th>Prix sortie</th>
+                  <th>PnL Net</th>
+                  <th>R</th>
+                  <th>Motif</th>
+                </tr>
+              </thead>
+              <tbody id="live-trades-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 2 : BACKTESTS ==================== -->
+      <section id="tab-backtests" class="tab-panel">
+        <article class="card">
+          <div class="card-header">
+            <h3>Lancer un nouveau backtest</h3>
+            <span id="bt-meta" class="muted-small"><span class="skel" style="width:160px"></span></span>
+          </div>
+          <form id="bt-form" class="bt-form">
+            <label class="field">
+              <span>Période (jours)</span>
+              <input type="number" id="bt-days" value="180" min="3" max="365" />
+            </label>
+            <label class="field">
+              <span>Timeframe</span>
+              <select id="bt-tf">
+                <option value="5m">5m</option>
+                <option value="15m">15m</option>
+                <option value="1h" selected>1h</option>
+                <option value="4h">4h</option>
+              </select>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="bt-allow-short" checked />
+              <span class="switch-track"></span>
+              <span>Autoriser Shorts</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="bt-ignore-setups" />
+              <span class="switch-track"></span>
+              <span>Ignorer daily_setups</span>
+            </label>
+            <button type="submit" id="btn-run-bt" class="btn-cta btn-cta-inline">
+              <span class="btn-spinner"></span><span class="btn-label">Lancer le backtest</span>
+            </button>
+          </form>
+        </article>
+
+        <article id="bt-summary-card" class="card has-loader">
+          <div class="card-header">
+            <h3>Synthèse du dernier backtest</h3>
+          </div>
+          <div class="table-wrap responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Paire</th>
+                  <th>TF</th>
+                  <th>Trades</th>
+                  <th>Win Rate</th>
+                  <th>Rendement</th>
+                  <th>PnL Net</th>
+                  <th>Max DD</th>
+                  <th>Profit Factor</th>
+                  <th>Expectancy</th>
+                  <th>Frais</th>
+                  <th>Sharpe</th>
+                </tr>
+              </thead>
+              <tbody id="bt-summary-body"></tbody>
+            </table>
+          </div>
+          <div class="card-loader"><span class="spinner"></span><span class="loader-label">Calcul du backtest en cours…</span></div>
+        </article>
+
+        <article id="bt-equity-card" class="card has-loader is-loading">
+          <div class="card-header">
+            <h3>Courbe d'équité</h3>
+            <div id="equity-symbol-tabs" class="seg seg-scroll"></div>
+          </div>
+          <div class="chart-wrap chart-wrap-sm">
+            <div id="equity-chart" class="chart-box"></div>
+          </div>
+          <div class="card-loader"><span class="spinner"></span><span class="loader-label">Chargement…</span></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Historique des lancements</h3>
+          </div>
+          <div class="table-wrap responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date (UTC)</th>
+                  <th>Période</th>
+                  <th>TF</th>
+                  <th>Paires</th>
+                  <th>Total Trades</th>
+                  <th>Rendement moyen</th>
+                  <th>PnL Net cumulé</th>
+                </tr>
+              </thead>
+              <tbody id="bt-history-body"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Journal des trades</h3>
+            <div class="filter-bar">
+              <select id="bt-filter-symbol">
+                <option value="ALL">Toutes les paires</option>
+              </select>
+              <select id="bt-filter-reason">
+                <option value="ALL">Toutes les sorties</option>
+                <option value="TRAILING_STOP">TRAILING_STOP</option>
+                <option value="TAKE_PROFIT">TAKE_PROFIT</option>
+                <option value="STOP_LOSS">STOP_LOSS</option>
+                <option value="BREAKEVEN_STOP">BREAKEVEN_STOP</option>
+                <option value="END_OF_DATA">END_OF_DATA</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Entrée</th>
+                  <th>Sortie</th>
+                  <th>Paire</th>
+                  <th>Sens</th>
+                  <th>Prix entrée</th>
+                  <th>Prix sortie</th>
+                  <th>Frais</th>
+                  <th>PnL Net</th>
+                  <th>R</th>
+                  <th>Motif</th>
+                </tr>
+              </thead>
+              <tbody id="bt-trades-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
   <script src="/static/app.js"></script>
 </body>
 </html>

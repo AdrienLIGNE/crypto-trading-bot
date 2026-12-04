@@ -5,6 +5,7 @@ import json
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -211,6 +212,7 @@ def create_app(
         runner.start(poll_seconds=poll_seconds)
     ticker_cache: Dict[str, Any] = {"ts": 0.0, "data": {}}
     htf_cache: Dict[str, Any] = {"ts": 0.0, "data": {}}
+    spark_cache: Dict[str, Any] = {"ts": 0.0, "key": None, "data": {}}
     backtest_lock = threading.Lock()
 
     def _get_tickers_cached(symbols: List[str], ttl: float = 5.0) -> dict:
@@ -378,6 +380,35 @@ def create_app(
             "bot_runner": runner.info(),
             "telegram_configured": TelegramNotifier.from_env().enabled,
         }
+
+    @app.get("/api/sparklines")
+    def get_sparklines(
+        timeframe: str = Query(default="1h"),
+        points: int = Query(default=24, ge=5, le=200),
+    ):
+        """Lightweight close-price series for every configured symbol (ticker cards)."""
+        if timeframe not in TIMEFRAME_MS:
+            raise HTTPException(status_code=400, detail=f"Timeframe invalide: {timeframe}")
+        bot_cfg = BotConfig.from_file(cfg_path)
+        cache_key = (timeframe, points, tuple(bot_cfg.symbols))
+        now = time.time()
+        if spark_cache["key"] == cache_key and now - spark_cache["ts"] < 120.0 and spark_cache["data"]:
+            return {"timeframe": timeframe, "series": spark_cache["data"]}
+
+        def _one(sym: str) -> tuple[str, List[float]]:
+            try:
+                df = fetch_live_klines(symbol=sym, timeframe=timeframe, limit=points)
+                return sym, [round(float(c), 8) for c in df["close"].tolist()]
+            except Exception as exc:
+                logger.warning("Sparkline %s indisponible: %s", sym, exc)
+                return sym, list(spark_cache["data"].get(sym, []))
+
+        with ThreadPoolExecutor(max_workers=min(8, max(1, len(bot_cfg.symbols)))) as pool:
+            series = dict(pool.map(_one, bot_cfg.symbols))
+
+        if any(series.values()):
+            spark_cache.update({"ts": now, "key": cache_key, "data": series})
+        return {"timeframe": timeframe, "series": series}
 
     @app.get("/api/candles/{symbol}")
     def get_candles(
